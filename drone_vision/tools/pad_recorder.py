@@ -166,7 +166,8 @@ def run(args):
 
     watcher = build_watcher(args, log=(lambda s: print(s, flush=True)) if args.verbose else (lambda s: None))
     pm = PadMap(PadMapConfig(max_tilt_deg=args.max_tilt, max_speed_mps=args.max_speed,
-                             min_observations=args.min_obs))
+                             min_observations=args.min_obs,
+                              min_height_m=args.min_height))
     speed_est = SpeedEstimator()
     truth = (args.pad_east, args.pad_north) if args.pad_east is not None and args.pad_north is not None else None
     rejects: dict = {}
@@ -192,6 +193,8 @@ def run(args):
             self.create_subscription(NavSatFix, args.gps_topic, self.gps_cb, qos_profile_sensor_data)
             self.create_subscription(State, "/mavros/state", self.state_cb, state_qos)
             self.create_timer(0.1, self.tick)
+            if args.stats_every > 0:
+                self.create_timer(args.stats_every, lambda: print(watcher.stats_text(), flush=True))
             self.get_logger().info(
                 f"{args.topic} + {args.pose_topic} + {args.gps_topic} dinleniyor; hfov={args.hfov} "
                 f"gercek={'yok' if truth is None else truth}")
@@ -278,6 +281,7 @@ def run(args):
             save_json(pm, args.out)
             print(f"Kayit yazildi: {args.out}", flush=True)
         print(summary(pm, truth, rejects, truth_color), flush=True)
+        print(watcher.stats_text(), flush=True)
 
 
 def parse(argv=None):
@@ -295,6 +299,8 @@ def parse(argv=None):
                     help="kaydedilecek pad rengi; 'hepsi' = kirmizi ve mavi birlikte")
     ap.add_argument("--truth-color", choices=("kirmizi", "mavi"), default=None,
                     help="--pad-east/--pad-north hangi rengin gercek konumu (varsayilan: --color, hepsi ise kirmizi)")
+    ap.add_argument("--stats-every", type=float, default=15.0,
+                    help="dedektor eleme istatistigini bu sn'de bir yaz (0=kapali); sonda her zaman yazilir")
     ap.add_argument("--min-height", type=float, default=1.0)
     ap.add_argument("--max-tilt", type=float, default=4.0, help="kapi: en fazla egim (derece)")
     ap.add_argument("--max-speed", type=float, default=1.5, help="kapi: en fazla hiz (m/s)")
