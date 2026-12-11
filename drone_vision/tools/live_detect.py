@@ -48,6 +48,8 @@ def run(args):
             self.create_subscription(PoseStamped, args.pose_topic, self.pose_cb, qos_profile_sensor_data)
             self.pub = self.create_publisher(Image, "/pad_vision/debug_image", 1) if args.publish else None
             self.create_timer(0.1, self.tick)
+            if args.stats_every > 0:
+                self.create_timer(args.stats_every, lambda: print(watcher.stats_text(), flush=True))
             self.get_logger().info(f"{args.topic} dinleniyor (hfov={args.hfov}, ipucu={args.use_hint})")
 
         def pose_cb(self, m):
@@ -74,6 +76,7 @@ def run(args):
     except KeyboardInterrupt:
         pass
     finally:
+        print(watcher.stats_text(), flush=True)
         node.destroy_node()
         try:
             rclpy.shutdown()
@@ -89,6 +92,7 @@ def parse(argv=None):
     ap.add_argument("--use-hint", action="store_true", help="irtifadan beklenen yaricap ipucu (--hfov gerekir)")
     ap.add_argument("--work-width", type=int, default=320, help="tespit icin kucultme genisligi")
     ap.add_argument("--every", type=float, default=0.5, help="islem periyodu (sn)")
+    ap.add_argument("--stats-every", type=float, default=5.0, help="eleme istatistigini bu sn'de bir yaz (0=kapali)")
     ap.add_argument("--swap-rb", action="store_true", help="kirmizi/mavi ters gorunuyorsa kanal sirasini cevir")
     ap.add_argument("--publish", action="store_true", help="/pad_vision/debug_image yayinla")
     ap.add_argument("--show", action="store_true", help="OpenCV penceresi (masaustu gerekir)")
