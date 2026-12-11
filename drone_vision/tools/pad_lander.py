@@ -516,6 +516,7 @@ def run(args):
         def report(self):
             print(landing_report(self.last_air_xy, self.target_xy, truth, self.commit_xy, self.pad_seen,
                                  self.ctrl.log if self.ctrl else []), flush=True)
+            print(watcher.stats_text(), flush=True)
 
         def emergency_land(self):
             self.navigating = False
