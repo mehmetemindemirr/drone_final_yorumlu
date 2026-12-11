@@ -143,6 +143,9 @@ class FakeWatcher:
     def on_image(self, msg):
         pass
 
+    def stats_text(self):
+        return ""
+
     def update(self, alt):
         if self.c.t - self._last < self.every:
             return self.last_report
