@@ -180,6 +180,38 @@ class DetectorTests(unittest.TestCase):
         self.assertEqual(strict.detect(img), [])
 
 
+class StatsTests(unittest.TestCase):
+    def test_kabul_sayilir(self):
+        det = HsvPadDetector()
+        det.detect(syn.disc(syn.blank(), (300, 200), 50, syn.BLUE_BGR))
+        st = det.stats
+        self.assertEqual(st.frames["mavi"], 1)
+        self.assertEqual(st.accepted["mavi"], 1)
+        self.assertEqual(st.empty["kirmizi"], 1)               # kirmizi aday yok
+        self.assertIn("kabul=1", st.report(det.config))
+
+    def test_elenen_kapi_ve_en_buyuk_aday(self):
+        det = HsvPadDetector()
+        img = syn.blank()
+        syn.rect(img, 100, 100, 300, 160, syn.RED_BGR)           # dikdortgen: daire degil
+        self.assertEqual(det.detect(img), [])
+        st = det.stats
+        self.assertEqual(st.accepted["kirmizi"], 0)
+        self.assertGreaterEqual(st.cands["kirmizi"], 1)
+        self.assertTrue(st.fail["kirmizi"])                       # en az bir kapi eledi
+        rep = st.report(det.config)
+        self.assertIn("eleme nedenleri", rep)
+        self.assertIn("HATA", rep)
+        self.assertIn("elenen en buyuk aday", rep)
+
+    def test_davranis_ayni_ve_sifirlanir(self):
+        det = HsvPadDetector()
+        r1 = det.detect(syn.disc(syn.blank(), (300, 200), 50, syn.RED_BGR))
+        det.stats.reset()
+        self.assertEqual(det.stats.frames["kirmizi"], 0)
+        self.assertEqual(len(r1), 1)
+
+
 class HelperTests(unittest.TestCase):
     def test_expected_radius(self):
         # fx=381.4 (640 px, 80 derece), 15 m, 1 m yaricap -> ~25.4 px
