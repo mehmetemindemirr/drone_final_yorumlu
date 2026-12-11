@@ -1,0 +1,52 @@
+her terminal öncesi
+source /opt/ros/jazzy/setup.bash.
+
+
+# T1 kamera (sizin komutlarınız)
+source ~/camera_ws/install/setup.bash
+export LIBCAMERA_RPI_TUNING_FILE=/home/pi2/camera_ws/install/libcamera/share/libcamera/ipa/rpi/vc4/imx219_noir.json
+ros2 run camera_ros camera_node --ros-args -p width:=1280 -p height:=960 -p orientation:=180
+
+#eğer canlı detecti açmak istersen 
+source /opt/ros/jazzy/setup.bash
+python3 tools/live_detect.py --topic /camera/image_raw --hfov 62.2
+
+# T2 uçuş (evet yaw_v3.py; içindeki FCU_URL gerçek drone için /dev/ttyS0:115200, MAVROS'u kendisi başlatır)
+python3 yaw_v4.py
+
+# T3 kayıt (T2'den ÖNCE, kalkıştan önce başlatın; --pad-east/--pad-north VERMEYİN)
+python3 tools/pad_recorder.py --topic /camera/image_raw --hfov 62.2 --out kayit.json
+#droneda gözlem almamızı sağlayan terminal komutu
+python3 tools/pad_recorder.py --color mavi --topic /camera/image_raw --hfov 62.2     --min-height 0.1 --out kayit_mavi.json
+
+
+# T3 kayıt bitti (drone indi): Ctrl+C. Sonra iniş (T2'deki yaw_v3 bitip MAVROS kapandıktan sonra):
+python3 tools/pad_lander1.py \
+    --record kayit_mavi.json \
+    --color mavi \
+    --fcu-url /dev/ttyS0:115200 \
+    --topic /camera/image_raw \
+    --hfov 62.2 \
+    --start-alt 2 \
+    --blind-below 1.2 \
+    --commit-height 0.8 \
+    --sync-max 240
+
+#kameranın görüntüsünü kontrol etmek için
+
+#kamera açıkken kontrol.py çalıştıralım.
+python3 ~/kontrol.py
+
+#dersek raspberry nin ıp adresini verecektir.
+hostname -I 
+
+#sonrasında normak windows artık hangi işletim sistemiyse
+scp pi2@172.20.10.3:~/ros_test.jpg $HOME\Desktop\
+#dersek görseli masaüstüne kaydedecektir. 
+
+
+
+
+
+27.11.2026 da uçmamasının 1 nedeni yanlışlıkla çalıştırma komutunun kod dosyasına yazılması
+sonrasında min heighttten sürekli elendik. sonra min-height 0.1 yaptık. ve kayit_mavi.json a kaydetti ve çalıştı. 
