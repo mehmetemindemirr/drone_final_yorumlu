@@ -113,6 +113,14 @@ class PadWatcher:
         self._announce(report, now)
         return report
 
+    def stats_text(self) -> str:
+        """Dedektorun eleme istatistigi (dedektor sayaci yoksa bos)."""
+        stats = getattr(self._detector, "stats", None)
+        cfg = getattr(self._detector, "config", None)
+        if stats is None or cfg is None:
+            return ""
+        return stats.report(cfg)
+
     # ---------------- ic yardimcilar ----------------
     def _make_hint(self, width: int, altitude_m: Optional[float]) -> Optional[DetectionHint]:
         if not self._use_hint or altitude_m is None or altitude_m < self._min_alt_hint:
