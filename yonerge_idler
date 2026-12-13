@@ -1,0 +1,39 @@
+
+
+2. Kartı bilgisayara oku (Windows)
+
+Kart okuyucuyla kartı bilgisayara tak, Win32 Disk Imager programını kullan (ücretsiz, kurulum gerektirir):
+
+"Image File" alanına masaüstünde bir dosya adı yaz, örneğin pi1-klon.img.
+"Device" listesinden SD kartın harfini seç.
+Read düğmesine bas (Write'a değil!). Bitmesi 10-30 dk sürebilir.
+
+Dosya kartın tüm boyutu kadar olur (64 GB kartta yaklaşık 59 GB), masaüstünde boş yeri kontrol et.
+
+3. Yeni karta yaz
+
+Yeni kart eskisiyle aynı ya da daha büyük olmalı. Raspberry Pi Imager'ı aç, "Choose OS" → "Use custom" ile pi1-klon.img dosyasını seç, yeni kartı seç ve yaz. Ya da Win32 Disk Imager'da aynı dosyayı seçip Write'a bas.
+
+4. Pi3'ü aç ve kimliğini değiştir
+
+Dikkat: Klon kartta .env içinde DRONE_NS=/drone1 yazıyor. Pi3 açılınca konteyner otomatik başlayıp /drone1/... yayınlar, Pi1 açıksa çakışır. İlk açılışta Pi1 ve Pi2'yi kapalı tut ya da kimlik adımlarını hemen yap.
+
+Pi3'e bağlanınca:
+sudo hostnamectl set-hostname sancak-pi3
+sudo rm /etc/machine-id
+sudo systemd-machine-id-setup
+sudo rm /etc/ssh/ssh_host_*
+sudo dpkg-reconfigure openssh-server
+sudo reboot
+Bunlar hostname, makine kimliği ve SSH anahtarlarını yeniler (klon kartlar bunları paylaşır). Yeniden başlayınca Windows'ta SSH "host key changed" uyarısı verirse: ssh-keygen -R PI3_IP.
+
+Sonra önceki mesajdaki iki komutu uygula:
+cd ~/sancak
+grep -q '^ROS_DOMAIN_ID=' .env && sed -i 's/^ROS_DOMAIN_ID=.*/ROS_DOMAIN_ID=1/' .env || echo 'ROS_DOMAIN_ID=1' >> .env
+grep -q '^DRONE_NS=' .env && sed -i 's#^DRONE_NS=.*#DRONE_NS=/drone3#' .env || echo 'DRONE_NS=/drone3' >> .env
+cat .env
+docker compose up -d --no-build
+docker compose exec kamera printenv ROS_DOMAIN_ID DRONE_NS
+1 ve /drone3 görmelisin.
+
+
