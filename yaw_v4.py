@@ -34,8 +34,8 @@ from mavros_msgs.srv import CommandBool, CommandTOL, SetMode, StreamRate
 from geometry_msgs.msg import PoseStamped, TwistStamped, Point
 
 # ========================= AYARLAR =========================
-FCU_URL = 'udp://127.0.0.1:14550@14555'   # SITL
-# FCU_URL = '/dev/ttyS0:115200'            # Gerçek drone
+#FCU_URL = 'udp://127.0.0.1:14550@14555'   # SITL
+FCU_URL = '/dev/ttyS0:115200'            # Gerçek drone
 
 # -- Kalkış --
 TARGET_ALT = 10.0
